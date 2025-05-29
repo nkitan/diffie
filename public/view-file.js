@@ -220,4 +220,9 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.classList.add('active');
       const tab = btn.dataset.tab;
       const tabContent = document.getElementById(`${tab}-tab`);
-      if
+      if (tabContent) {
+        tabContent.classList.add('active');
+      }
+    });
+  });
+});
