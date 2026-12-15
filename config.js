@@ -1,6 +1,8 @@
 /**
  * Configuration file for Diffie application
  */
+const path = require('path');
+
 module.exports = {
   // Application name - used in the browser title and UI
   APP_NAME: 'Diffie',
@@ -9,8 +11,10 @@ module.exports = {
   APP_DESCRIPTION: 'A beautiful file diff viewer',
   
   // Base path where all the files to be compared are located
-  // Users will provide paths relative to this directory
-  BASE_PATH: '/home/nkitan/Work/diffie/test_files/',
+  // Users will provide paths relative to this directory.
+  // Override with the BASE_PATH environment variable; the default is this
+  // repo's test_files/ directory so the sample files work out of the box.
+  BASE_PATH: process.env.BASE_PATH || path.join(__dirname, 'test_files'),
   
   // Port for the server to listen on
   // Can be overridden with PORT environment variable

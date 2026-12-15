@@ -1,21 +1,37 @@
+// Parse argv before requiring dependencies so `--help` works on a fresh
+// clone before `npm install` has been run.
+if (process.argv.includes('-h') || process.argv.includes('--help')) {
+  console.log('Usage: node server.js [--port <port>]');
+  console.log('');
+  console.log('Diffie file diff viewer server. Configuration lives in config.js');
+  console.log('(BASE_PATH, PORT); PORT/BASE_PATH environment variables override it,');
+  console.log('and --port takes precedence over both.');
+  console.log('Options:');
+  console.log('  --port <port>  Port to listen on');
+  console.log('  -h, --help     Show this help and exit');
+  process.exit(0);
+}
+
+// --port <port> (advertised in --help): resolve before falling back to the
+// PORT environment variable / config.js.
+let cliPort;
+const portFlagIndex = process.argv.indexOf('--port');
+if (portFlagIndex !== -1) {
+  cliPort = Number(process.argv[portFlagIndex + 1]);
+  if (!Number.isInteger(cliPort) || cliPort < 0 || cliPort > 65535) {
+    console.error('Error: --port requires a valid port number');
+    process.exit(2);
+  }
+}
+
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const Diff = require('diff');
 const config = require('./config');
 
-if (process.argv.includes('-h') || process.argv.includes('--help')) {
-  console.log('Usage: node server.js [--port <port>]');
-  console.log('');
-  console.log('Diffie file diff viewer server. Configuration lives in config.js');
-  console.log('(BASE_PATH, PORT); the PORT environment variable overrides config.js.');
-  console.log('Options:');
-  console.log('  -h, --help    Show this help and exit');
-  process.exit(0);
-}
-
 const app = express();
-const PORT = process.env.PORT || config.PORT;
+const PORT = cliPort !== undefined ? cliPort : (process.env.PORT || config.PORT);
 
 // Get base path from config file
 // This is the directory where all the files to be compared are located

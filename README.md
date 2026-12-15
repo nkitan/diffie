@@ -49,6 +49,12 @@ module.exports = {
 };
 ```
 
+As shipped, `BASE_PATH` defaults to this repo's `test_files/` directory (so
+the sample files below work after a fresh `npm install`), and both settings
+can be overridden with the `BASE_PATH` / `PORT` environment variables (see
+[Environment Variables](#environment-variables)); `--port <port>` on the
+command line takes precedence over `PORT`.
+
 ### Via Web Interface
 
 #### Server Files
@@ -150,11 +156,11 @@ You can compare multiple pairs at once using the URL:
 http://localhost:3000/?pairs=sample1.txt,sample2.txt&pairs=sample2.txt,lorem/ipsum.txt
 ```
 
-For more examples, see the `test_files/multi-diff-examples.html` file.
+The Python clients in `test/` also generate such URLs.
 
 ### Environment Variables
 
-You can override the port setting by using the `PORT` environment variable before starting the server:
+You can override the port setting by using the `PORT` environment variable before starting the server (or pass `--port <port>`; it takes precedence). Likewise, `BASE_PATH` overrides the base path from `config.js`:
 
 ```
 # On Windows
@@ -194,7 +200,9 @@ npm start                # Start the server (same as `node server.js`)
 ```
 
 Edit `config.js` to point `BASE_PATH` at the directory holding the files
-you want to compare (and `PORT`, or set the `PORT` environment variable).
+you want to compare (and `PORT`, or set the `PORT`/`BASE_PATH` environment
+variables, or pass `--port <port>`). `node_modules/` is git-ignored — run
+`npm install` first on a fresh clone.
 
 ## License
 
