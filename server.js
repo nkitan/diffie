@@ -4,6 +4,16 @@ const path = require('path');
 const Diff = require('diff');
 const config = require('./config');
 
+if (process.argv.includes('-h') || process.argv.includes('--help')) {
+  console.log('Usage: node server.js [--port <port>]');
+  console.log('');
+  console.log('Diffie file diff viewer server. Configuration lives in config.js');
+  console.log('(BASE_PATH, PORT); the PORT environment variable overrides config.js.');
+  console.log('Options:');
+  console.log('  -h, --help    Show this help and exit');
+  process.exit(0);
+}
+
 const app = express();
 const PORT = process.env.PORT || config.PORT;
 
@@ -18,10 +28,43 @@ app.use(express.json());
 // Serve static files from the public directory
 app.use(express.static('public'));
 
-// Serve a single file as plain text (for view-file.html)
+// Resolve a user-supplied path the way the JSON file endpoint always has:
+// absolute paths are used as-is, relative paths are joined onto BASE_PATH,
+// and any '..' component is rejected. Returns null (after sending a 403)
+// for rejected paths.
+function resolveRequestedPath(req, res) {
+  const normalizedPath = path.normalize(req.query.path);
+  if (normalizedPath.includes('..')) {
+    res.status(403).json({ error: 'Invalid file path' });
+    return null;
+  }
+  return path.isAbsolute(normalizedPath)
+    ? normalizedPath
+    : path.join(BASE_PATH, normalizedPath);
+}
+
+// API endpoint to get file content as JSON ({ content }) for ?path=… clients
+function sendFileJson(req, res) {
+  if (!req.query.path) {
+    return res.status(400).json({ error: 'File path is required' });
+  }
+  const fullPath = resolveRequestedPath(req, res);
+  if (!fullPath) return;
+  fs.readFile(fullPath, 'utf8', (err, data) => {
+    if (err) {
+      return res.status(404).json({ error: `Error reading file: ${err.message}` });
+    }
+    res.json({ content: data });
+  });
+}
+
+// Serve a single file as plain text (for view-file.html, ?file=…), or as
+// JSON for ?path=… clients. Both used to be registered as separate
+// GET /api/file handlers, so the first one shadowed the second entirely
+// and ?path= clients always received "No file specified".
 app.get('/api/file', (req, res) => {
+  if (!req.query.file) return sendFileJson(req, res);
   const relPath = req.query.file;
-  if (!relPath) return res.status(400).send('No file specified');
   const absPath = path.resolve(config.BASE_PATH, relPath);
   // Security: only allow files under BASE_PATH
   if (!absPath.startsWith(path.resolve(config.BASE_PATH))) {
@@ -33,30 +76,18 @@ app.get('/api/file', (req, res) => {
   });
 });
 
-// API endpoint to get file content
-app.get('/api/file', (req, res) => {
-  const filePath = req.query.path;
-  
-  if (!filePath) {
+// Raw file content as plain text (used by multi-diff raw mode, ?path=…)
+app.get('/api/file-content', (req, res) => {
+  if (!req.query.path) {
     return res.status(400).json({ error: 'File path is required' });
   }
-
-  // Security check to prevent directory traversal
-  const normalizedPath = path.normalize(filePath);
-  if (normalizedPath.includes('..')) {
-    return res.status(403).json({ error: 'Invalid file path' });
-  }
-
-  // Resolve the path relative to the base path
-  const fullPath = path.isAbsolute(normalizedPath) 
-    ? normalizedPath 
-    : path.join(BASE_PATH, normalizedPath);
-
+  const fullPath = resolveRequestedPath(req, res);
+  if (!fullPath) return;
   fs.readFile(fullPath, 'utf8', (err, data) => {
     if (err) {
       return res.status(404).json({ error: `Error reading file: ${err.message}` });
     }
-    res.json({ content: data });
+    res.type('text/plain').send(data);
   });
 });
 

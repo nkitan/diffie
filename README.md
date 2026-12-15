@@ -175,6 +175,27 @@ This allows you to change the port without modifying the configuration file.
 - HTML, CSS, and JavaScript for the frontend
 - Font Awesome for icons
 
+## Project Structure
+
+```
+server.js          # Express server (API + static hosting)
+config.js          # BASE_PATH / PORT / UI configuration
+public/            # Frontend (index, diff views, themes, view-file/single-file viewer)
+test_files/          # Sample files for manual testing
+test/                # Python test/example clients (multi-diff)
+```
+
+## Development
+
+```bash
+node --check server.js   # Syntax check
+node server.js --help    # Print usage and exit
+npm start                # Start the server (same as `node server.js`)
+```
+
+Edit `config.js` to point `BASE_PATH` at the directory holding the files
+you want to compare (and `PORT`, or set the `PORT` environment variable).
+
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
